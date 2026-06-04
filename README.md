@@ -40,3 +40,5 @@ Feel free to browse through the directories to explore specific topics. Each dir
 ## 🤝 Contributions
 
 This is a personal reference and documentation repository, but suggestions, corrections, and improvements are always welcome. Feel free to open an issue or submit a pull request!
+
+Signed Off
