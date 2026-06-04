@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Backend from First Principles</title>
+    <style>
+      :root {
+        --paper: #f6f0e7;
+        --paper-strong: #fffaf3;
+        --ink: #221c16;
+        --muted: #6d6256;
+        --line: #d6ccbe;
+        --accent: #7a4b24;
+        --accent-soft: #eee0cf;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          linear-gradient(180deg, #efe5d7 0, var(--paper) 18rem, #fbf7f1 100%);
+        font-family: Georgia, "Times New Roman", serif;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .page {
+        width: min(1180px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 32px 0 56px;
+      }
+
+      .masthead {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      .intro,
+      .summary,
+      .controls,
+      .chapter,
+      .footer-note {
+        background: rgba(255, 250, 243, 0.8);
+        border: 1px solid var(--line);
+      }
+
+      .intro,
+      .summary,
+      .controls,
+      .footer-note {
+        padding: 20px;
+      }
+
+      .intro h1 {
+        margin: 0 0 12px;
+        font-size: clamp(2.2rem, 4.8vw, 4.6rem);
+        line-height: 0.97;
+        letter-spacing: -0.04em;
+      }
+
+      .intro p,
+      .summary p,
+      .footer-note p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 1rem;
+        line-height: 1.6;
+      }
+
+      .summary {
+        display: grid;
+        gap: 16px;
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .stat {
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        background: var(--paper-strong);
+      }
+
+      .stat strong,
+      .result-count strong {
+        display: block;
+        font-family: "Courier New", Courier, monospace;
+        font-size: 0.85rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .stat span {
+        display: block;
+        margin-top: 6px;
+        font-size: 1.15rem;
+      }
+
+      .summary-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .summary-links a,
+      .resource-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 36px;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        background: var(--paper-strong);
+        text-decoration: none;
+        font-family: "Courier New", Courier, monospace;
+        font-size: 0.8rem;
+      }
+
+      .summary-links a.primary,
+      .resource-link.primary {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #fffaf3;
+      }
+
+      .controls {
+        margin-top: 20px;
+        display: grid;
+        gap: 12px;
+      }
+
+      .controls label {
+        font-family: "Courier New", Courier, monospace;
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .controls input {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1px solid #baa995;
+        border-radius: 0;
+        background: #fffdf9;
+        color: var(--ink);
+        font: inherit;
+        font-size: 1rem;
+      }
+
+      .result-count {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: baseline;
+        color: var(--muted);
+      }
+
+      .chapters {
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+
+      .chapter {
+        display: grid;
+        gap: 14px;
+        padding: 18px;
+      }
+
+      .chapter-header {
+        display: grid;
+        gap: 10px;
+      }
+
+      .chapter-number {
+        font-family: "Courier New", Courier, monospace;
+        font-size: 0.78rem;
+        color: var(--accent);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .chapter h2 {
+        margin: 0;
+        font-size: 1.35rem;
+        line-height: 1.15;
+      }
+
+      .chapter p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.58;
+      }
+
+      .chapter-path {
+        font-family: "Courier New", Courier, monospace;
+        font-size: 0.75rem;
+        color: var(--muted);
+        word-break: break-word;
+      }
+
+      .resource-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .empty-state {
+        display: none;
+        margin-top: 20px;
+        padding: 18px 20px;
+        border: 1px solid var(--line);
+        background: rgba(255, 250, 243, 0.8);
+        color: var(--muted);
+      }
+
+      .footer-note {
+        margin-top: 24px;
+      }
+
+      @media (max-width: 880px) {
+        .masthead {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .page {
+          width: min(100% - 20px, 1180px);
+          padding-top: 20px;
+        }
+
+        .summary-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .result-count {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="masthead">
+        <div class="intro">
+          <h1>Backend from First Principles</h1>
+          <p>
+            This GitHub Pages homepage turns the repository into a browsable
+            study index. Each chapter below links straight to the HTML guide
+            that already exists in the repo, plus notes and source examples.
+          </p>
+        </div>
+        <aside class="summary">
+          <div class="summary-grid">
+            <div class="stat">
+              <strong>Chapters</strong>
+              <span>24 topics</span>
+            </div>
+            <div class="stat">
+              <strong>Format</strong>
+              <span>HTML, notes, code</span>
+            </div>
+            <div class="stat">
+              <strong>Focus</strong>
+              <span>Backend engineering</span>
+            </div>
+            <div class="stat">
+              <strong>Use</strong>
+              <span>Direct file links</span>
+            </div>
+          </div>
+          <p>
+            GitHub Pages serves static files directly, so this page works as the
+            landing point that exposes the rest of the repository.
+          </p>
+          <div class="summary-links">
+            <a class="primary" href="README.md">Open README</a>
+            <a href="#chapters">Browse chapters</a>
+          </div>
+        </aside>
+      </section>
+
+      <section class="controls">
+        <label for="chapter-search">Search chapters and descriptions</label>
+        <input
+          id="chapter-search"
+          type="search"
+          placeholder="Try REST, Kafka, auth, Docker, WebSockets..."
+        />
+        <div class="result-count">
+          <strong id="result-count-label">Showing 24 chapters</strong>
+          <span>Links open the files already stored in this repository.</span>
+        </div>
+      </section>
+
+      <section id="chapters" class="chapters" aria-live="polite"></section>
+      <div id="empty-state" class="empty-state">
+        No chapter matched that search. Try a topic like
+        <strong>caching</strong>, <strong>testing</strong>, or
+        <strong>security</strong>.
+      </div>
+
+      <div class="footer-note">
+        <p>
+          If you later want a richer GitHub Pages site, this `index.html` can be
+          extended into chapter pages, a generated sidebar, or a docs theme.
+        </p>
+      </div>
+    </main>
+
+    <noscript>
+      <div
+        style="
+          max-width: 1180px;
+          margin: 0 auto 40px;
+          padding: 0 16px;
+          color: #6d6256;
+          font-family: Georgia, 'Times New Roman', serif;
+        "
+      >
+        JavaScript is required for this chapter index. You can still open the
+        repository files directly from GitHub or the README.
+      </div>
+    </noscript>
+
+    <script>
+      const chapters = [
+        {
+          number: "01",
+          title: "HTTP and CORS",
+          description: "Foundational HTTP behavior, content types, negotiation, caching, and browser cross-origin rules.",
+          folder: "1.HTTP-AND-CORS",
+          page: "1.HTTP-AND-CORS/HTTP.html",
+          notes: "1.HTTP-AND-CORS/text-files/video-transcript.txt",
+          py: "1.HTTP-AND-CORS/code/python/status_codes_7.py",
+          go: "1.HTTP-AND-CORS/code/go/status_codes_7.go",
+          extra: { label: "Asset", path: "1.HTTP-AND-CORS/https-headers.png" }
+        },
+        {
+          number: "02",
+          title: "Routing in Backend",
+          description: "How requests are mapped to handlers, including path parameters, query parsing, and router structure.",
+          folder: "2.Routing-in-backend",
+          page: "2.Routing-in-backend/Routing-field-manual.html",
+          notes: "2.Routing-in-backend/text-files/video_transcript.txt",
+          py: "2.Routing-in-backend/code/python/a_router_in_python_1.py",
+          go: "2.Routing-in-backend/Router.go",
+          extra: { label: "JSON", path: "2.Routing-in-backend/code/json/query_parameters_1.json" }
+        },
+        {
+          number: "03",
+          title: "Serialization and Deserialization",
+          description: "Converting in-memory structures into formats like JSON and turning those formats back into application data.",
+          folder: "3.Serialization-and-Deserialization-or-backend-engineers",
+          page: "3.Serialization-and-Deserialization-or-backend-engineers/a.html",
+          notes: "3.Serialization-and-Deserialization-or-backend-engineers/text-files/7. Serialization and Deserialization for backend engineers.txt",
+          py: "3.Serialization-and-Deserialization-or-backend-engineers/code/python/serialization_in_python_1.py",
+          go: "3.Serialization-and-Deserialization-or-backend-engineers/code/go/serialization_in_go_1.go"
+        },
+        {
+          number: "04",
+          title: "Authentication and Authorization",
+          description: "Sessions, JWTs, cookies, API keys, OAuth, RBAC, and the difference between identity and permissions.",
+          folder: "4.Authentication and authorization for backend engineers",
+          page: "4.Authentication and authorization for backend engineers/Auth_field_manual.HTML",
+          notes: "4.Authentication and authorization for backend engineers/text-files/Authentication and authorization for backend engineers.txt",
+          py: "4.Authentication and authorization for backend engineers/code/python/05_json_web_tokens_jwt_4.py",
+          go: "4.Authentication and authorization for backend engineers/code/go/05_json_web_tokens_jwt_4.go"
+        },
+        {
+          number: "05",
+          title: "Validations and Transformations",
+          description: "Data validation, sanitization, and transformation patterns for safer and more consistent request handling.",
+          folder: "5. Validations and transformations for backend engineers",
+          page: "5. Validations and transformations for backend engineers/valid.html",
+          notes: "5. Validations and transformations for backend engineers/text-files/Validations and transformations for backend engineers.txt",
+          py: "5. Validations and transformations for backend engineers/code/python/example_1.py",
+          go: "5. Validations and transformations for backend engineers/code/go/example_1.go",
+          extra: { label: "SQL", path: "5. Validations and transformations for backend engineers/code/sql/example_1.sql" }
+        },
+        {
+          number: "06",
+          title: "Controllers, Services, Repositories, and Middlewares",
+          description: "Layered backend architecture and request flow, from entrypoint handlers to business logic and persistence.",
+          folder: "6.controllers-services-repositories-middlewares-and-request-context",
+          page: "6.controllers-services-repositories-middlewares-and-request-context/html.html",
+          notes: "6.controllers-services-repositories-middlewares-and-request-context/text-files/10. What are controllers, services, repositories, middlewares and request context.txt",
+          py: "6.controllers-services-repositories-middlewares-and-request-context/code/python/06the_service_layer_3.py",
+          go: "6.controllers-services-repositories-middlewares-and-request-context/code/go/06the_service_layer_3.go"
+        },
+        {
+          number: "07",
+          title: "API Design (REST API)",
+          description: "Resource modeling, HTTP method semantics, filtering, idempotency, and reliable API contracts.",
+          folder: "7.API-DESIGN-RestAPI",
+          page: "7.API-DESIGN-RestAPI/restapi.html",
+          notes: "7.API-DESIGN-RestAPI/text-files/Complete REST API Design-transcript.txt",
+          py: "7.API-DESIGN-RestAPI/code/python/worked_example_a_pm_platform_4.py",
+          go: "7.API-DESIGN-RestAPI/code/go/worked_example_a_pm_platform_4.go"
+        },
+        {
+          number: "08",
+          title: "Databases",
+          description: "Backend data modeling, indexing, seeding, transactions, and practical query patterns with SQL databases.",
+          folder: "8.Database-with-backend",
+          page: "8.Database-with-backend/file.html",
+          notes: "8.Database-with-backend/text-files/Backend Databases with Postgres.txt",
+          py: "8.Database-with-backend/code/python/isolation_the_lost_update_race_revisited_1.py",
+          go: "8.Database-with-backend/code/go/isolation_the_lost_update_race_revisited_1.go",
+          extra: { label: "SQL", path: "8.Database-with-backend/code/sql/dynamic_filter_sort_pagination_3.sql" }
+        },
+        {
+          number: "09",
+          title: "Caching",
+          description: "Why caches speed systems up, where they go wrong, and how Redis-backed patterns fit into backend apps.",
+          folder: "9.Caching, the secret behind it all",
+          page: "9.Caching, the secret behind it all/caching.html",
+          notes: "9.Caching, the secret behind it all/text-files/Caching for backend engineers.txt",
+          py: "9.Caching, the secret behind it all/code/python/104_session_management_with_redis_python_1.py",
+          go: "9.Caching, the secret behind it all/code/go/104_session_management_with_redis_python_1.go"
+        },
+        {
+          number: "10",
+          title: "Task Queues and Background Jobs",
+          description: "Asynchronous workloads, scheduling, retries, queues, and operational patterns for background processing.",
+          folder: "10.Task queues and background job",
+          page: "10.Task queues and background job/task.html",
+          notes: "10.Task queues and background job/text-files/Task queues and background jobs.txt",
+          py: "10.Task queues and background job/tasks.py",
+          go: "10.Task queues and background job/code/go/how_sqs_visibility_timeout_works_aws_spe_1.go",
+          extra: { label: "YAML", path: "10.Task queues and background job/alert_rules.yml" }
+        },
+        {
+          number: "11",
+          title: "Full-Text Search",
+          description: "Search relevance, indexing, typo tolerance, and integrating Elasticsearch-style search into backend systems.",
+          folder: "11.Full text search using Elasticsearch for blazingly fast search",
+          page: "11.Full text search using Elasticsearch for blazingly fast search/elastic.html",
+          notes: "11.Full text search using Elasticsearch for blazingly fast search/text-files/Full text search using Elasticsearch for blazingly fast search.txt",
+          py: "11.Full text search using Elasticsearch for blazingly fast search/code/python/streaming_results_from_two_sources_nodej_1.py",
+          go: "11.Full text search using Elasticsearch for blazingly fast search/code/go/go_full_text_search_handler_1.go",
+          extra: { label: "JavaScript", path: "11.Full text search using Elasticsearch for blazingly fast search/code/javascript/streaming_results_from_two_sources_nodej_1.js" }
+        },
+        {
+          number: "12",
+          title: "Error Handling and Fault Tolerance",
+          description: "Consistent failures, recovery strategies, global handlers, and designing systems that degrade gracefully.",
+          folder: "12. Error Handling and Building Fault Tolerant Systems",
+          page: "12. Error Handling and Building Fault Tolerant Systems/file.html",
+          notes: "12. Error Handling and Building Fault Tolerant Systems/text-files/16. Error Handling and Building Fault Tolerant Systems.txt",
+          py: "12. Error Handling and Building Fault Tolerant Systems/code/python/python_global_error_handler_fastapi_2.py",
+          go: "12. Error Handling and Building Fault Tolerant Systems/code/go/automatic_vs_manual_recovery_3.go"
+        },
+        {
+          number: "13",
+          title: "gRPC and Inter-Service Communication",
+          description: "Unary and streaming RPCs, metadata, deadlines, interceptors, and service-to-service contracts.",
+          folder: "13.gRPC-and-Inter-Service-Communication-for-Microservices",
+          page: "13.gRPC-and-Inter-Service-Communication-for-Microservices/GRPC.html",
+          notes: "13.gRPC-and-Inter-Service-Communication-for-Microservices/text-files/the_proto_code_workflow_1.txt",
+          py: "13.gRPC-and-Inter-Service-Communication-for-Microservices/code/python/unary_rpc_1.py",
+          go: "13.gRPC-and-Inter-Service-Communication-for-Microservices/code/go/unary_rpc_2.go"
+        },
+        {
+          number: "14",
+          title: "Production-Grade Configuration Management",
+          description: "Environment handling, YAML config examples, and reliable application configuration in production.",
+          folder: "14.Production-grade Configuration Management",
+          page: "14.Production-grade Configuration Management/file.html",
+          notes: "14.Production-grade Configuration Management/text-files/17. Production-grade Configuration Management.txt",
+          py: "14.Production-grade Configuration Management/code/python/93_example_yaml_config_file_1.py",
+          go: "14.Production-grade Configuration Management/code/go/93_example_yaml_config_file_1.go"
+        },
+        {
+          number: "15",
+          title: "Logging, Monitoring, and Observability",
+          description: "Structured logging, metrics, tracing, and the signals you need to understand production behavior.",
+          folder: "15.Logging, Monitoring and Observability",
+          page: "15.Logging, Monitoring and Observability/file.html",
+          notes: "15.Logging, Monitoring and Observability/text-files/18. Logging, Monitoring and Observability.txt",
+          py: "15.Logging, Monitoring and Observability/logging_config.py",
+          go: "15.Logging, Monitoring and Observability/logger/logger.go",
+          extra: { label: "YAML", path: "15.Logging, Monitoring and Observability/alert_rules.yml" }
+        },
+        {
+          number: "16",
+          title: "Graceful Shutdown",
+          description: "How services stop accepting work, finish in-flight requests, and terminate cleanly without data loss.",
+          folder: "16.Graceful Shutdown",
+          page: "16.Graceful Shutdown/file.html",
+          notes: "16.Graceful Shutdown/text-files/19. Graceful Shutdown.txt",
+          py: "16.Graceful Shutdown/code/python/72_graceful_shutdown_in_python_1.py",
+          go: "16.Graceful Shutdown/code/go/72_graceful_shutdown_in_python_1.go"
+        },
+        {
+          number: "17",
+          title: "Backend Security",
+          description: "Secure defaults, injections, cookie safety, rate limiting, hashing, and practical defensive patterns.",
+          folder: "17.Backend Security: Everything You Need to Know",
+          page: "17.Backend Security: Everything You Need to Know/file.html",
+          notes: "17.Backend Security: Everything You Need to Know/text-files/20. Backend Security Everything You Need to Know.txt",
+          py: "17.Backend Security: Everything You Need to Know/code/python/python_secure_patterns_reference_3.py",
+          go: "17.Backend Security: Everything You Need to Know/code/go/complete_secure_login_endpoint_9.go",
+          extra: { label: "SQL", path: "17.Backend Security: Everything You Need to Know/code/sql/nosql_injection_mongodb_1.sql" }
+        },
+        {
+          number: "18",
+          title: "Backend Scaling and Performance Engineering (Part 1)",
+          description: "Core scaling ideas, bottleneck analysis, and the first layer of performance engineering decisions.",
+          folder: "18. Backend Scaling and Performance Engineering-part-1",
+          page: "18. Backend Scaling and Performance Engineering-part-1/filr.html",
+          notes: "18. Backend Scaling and Performance Engineering-part-1/text-files/21.1. Backend Scaling and Performance Engineering Part-1.txt",
+          py: "18. Backend Scaling and Performance Engineering-part-1/code/python/example_1.py",
+          go: "18. Backend Scaling and Performance Engineering-part-1/code/go/example_1.go",
+          extra: { label: "SQL", path: "18. Backend Scaling and Performance Engineering-part-1/code/sql/example_1.sql" }
+        },
+        {
+          number: "19",
+          title: "Backend Scaling and Performance Engineering (Part 2)",
+          description: "Advanced scaling techniques and deeper performance tradeoffs for high-throughput systems.",
+          folder: "19.Backend Scaling and Performance Engineering: Part-2",
+          page: "19.Backend Scaling and Performance Engineering: Part-2/file.html",
+          notes: "19.Backend Scaling and Performance Engineering: Part-2/text-files/21.2. Backend Scaling and Performance Engineering Part-2.txt",
+          py: "19.Backend Scaling and Performance Engineering: Part-2/code/python/example_1.py",
+          go: "19.Backend Scaling and Performance Engineering: Part-2/code/go/example_1.go",
+          extra: { label: "JavaScript", path: "19.Backend Scaling and Performance Engineering: Part-2/code/javascript/example_1.js" }
+        },
+        {
+          number: "20",
+          title: "Concurrency and Parallelism",
+          description: "IO-bound versus CPU-bound workloads, async tradeoffs, and safe concurrent execution patterns.",
+          folder: "20.Concurrency & Parallelism: IO Bound vs CPU Bound",
+          page: "20.Concurrency & Parallelism: IO Bound vs CPU Bound/file.html",
+          notes: "20.Concurrency & Parallelism: IO Bound vs CPU Bound/text-files/22. Concurrency & Parallelism IO Bound vs CPU Bound.txt",
+          py: "20.Concurrency & Parallelism: IO Bound vs CPU Bound/code/python/thread_per_request_in_python_1.py",
+          go: "20.Concurrency & Parallelism: IO Bound vs CPU Bound/code/go/a_typical_go_handler_1.go",
+          extra: { label: "JavaScript", path: "20.Concurrency & Parallelism: IO Bound vs CPU Bound/code/javascript/pythons_asyncio_the_same_idea_1.js" }
+        },
+        {
+          number: "21",
+          title: "Containerization, Deployment, Docker, Kubernetes, and CI/CD",
+          description: "Packaging, shipping, orchestration, and deployment automation across modern infrastructure.",
+          folder: "21.Containerization-and-Deployment-Docker-Kubernetes-and-CICD",
+          page: "21.Containerization-and-Deployment-Docker-Kubernetes-and-CICD/file.html",
+          notes: "21.Containerization-and-Deployment-Docker-Kubernetes-and-CICD/text-files/multi_stage_builds_3.txt",
+          extra: { label: "YAML", path: "21.Containerization-and-Deployment-Docker-Kubernetes-and-CICD/code/yaml/cicd_pipelines_1.yml" }
+        },
+        {
+          number: "22",
+          title: "Automated Testing",
+          description: "Unit, integration, and end-to-end testing patterns, plus testability and CI-oriented workflows.",
+          folder: "22.Automated-Testing-Unit-Integration-and-E2E",
+          page: "22.Automated-Testing-Unit-Integration-and-E2E/file.html",
+          notes: "22.Automated-Testing-Unit-Integration-and-E2E/text-files/test_coverage_1.txt",
+          py: "22.Automated-Testing-Unit-Integration-and-E2E/code/python/unit_tests_2.py",
+          go: "22.Automated-Testing-Unit-Integration-and-E2E/code/go/unit_tests_2.go",
+          extra: { label: "YAML", path: "22.Automated-Testing-Unit-Integration-and-E2E/code/yaml/tests_in_cicd_1.yml" }
+        },
+        {
+          number: "23",
+          title: "Message Brokers and Event Streaming",
+          description: "Kafka concepts, delivery semantics, producer and consumer behavior, and event-driven design.",
+          folder: "23.Message-Brokers-and-Event-Streaming-with-Kafka",
+          page: "23.Message-Brokers-and-Event-Streaming-with-Kafka/fil1.html",
+          notes: "23.Message-Brokers-and-Event-Streaming-with-Kafka/text-files/producers_1.txt",
+          py: "23.Message-Brokers-and-Event-Streaming-with-Kafka/code/python/producers_1.py",
+          go: "23.Message-Brokers-and-Event-Streaming-with-Kafka/code/go/example_1.go",
+          extra: { label: "SQL", path: "23.Message-Brokers-and-Event-Streaming-with-Kafka/code/sql/delivery_semantics_1.sql" }
+        },
+        {
+          number: "24",
+          title: "WebSockets and Real-Time Communication",
+          description: "Upgrade handshakes, connection lifecycle, authentication, and server/client realtime messaging patterns.",
+          folder: "24.Web-Sockets-And-Real-time-Communication-with-WebSockets",
+          page: "24.Web-Sockets-And-Real-time-Communication-with-WebSockets/file.html",
+          notes: "24.Web-Sockets-And-Real-time-Communication-with-WebSockets/text-files/the_upgrade_handshake_1.txt",
+          py: "24.Web-Sockets-And-Real-time-Communication-with-WebSockets/code/python/a_websocket_server_1.py",
+          go: "24.Web-Sockets-And-Real-time-Communication-with-WebSockets/code/go/a_websocket_server_1.go"
+        }
+      ];
+
+      const chaptersRoot = document.getElementById("chapters");
+      const searchInput = document.getElementById("chapter-search");
+      const resultCountLabel = document.getElementById("result-count-label");
+      const emptyState = document.getElementById("empty-state");
+
+      function toHref(path) {
+        return encodeURI(path).replace(/#/g, "%23");
+      }
+
+      function createLink(label, path, primary) {
+        const link = document.createElement("a");
+        link.className = primary ? "resource-link primary" : "resource-link";
+        link.href = toHref(path);
+        link.textContent = label;
+        return link;
+      }
+
+      function render(list) {
+        chaptersRoot.replaceChildren();
+
+        list.forEach((chapter) => {
+          const article = document.createElement("article");
+          article.className = "chapter";
+
+          const header = document.createElement("div");
+          header.className = "chapter-header";
+
+          const number = document.createElement("div");
+          number.className = "chapter-number";
+          number.textContent = `Chapter ${chapter.number}`;
+
+          const title = document.createElement("h2");
+          title.textContent = chapter.title;
+
+          const description = document.createElement("p");
+          description.textContent = chapter.description;
+
+          const path = document.createElement("div");
+          path.className = "chapter-path";
+          path.textContent = chapter.folder;
+
+          header.append(number, title, description, path);
+
+          const resources = document.createElement("div");
+          resources.className = "resource-row";
+          resources.append(
+            createLink("Guide", chapter.page, true),
+            createLink("Notes", chapter.notes, false)
+          );
+
+          if (chapter.py) {
+            resources.append(createLink("Python", chapter.py, false));
+          }
+
+          if (chapter.go) {
+            resources.append(createLink("Go", chapter.go, false));
+          }
+
+          if (chapter.extra) {
+            resources.append(createLink(chapter.extra.label, chapter.extra.path, false));
+          }
+
+          article.append(header, resources);
+          chaptersRoot.append(article);
+        });
+
+        resultCountLabel.textContent = `Showing ${list.length} chapter${list.length === 1 ? "" : "s"}`;
+        emptyState.style.display = list.length ? "none" : "block";
+      }
+
+      function filterChapters(query) {
+        const normalized = query.trim().toLowerCase();
+
+        if (!normalized) {
+          render(chapters);
+          return;
+        }
+
+        const filtered = chapters.filter((chapter) => {
+          const haystack = [
+            chapter.number,
+            chapter.title,
+            chapter.description,
+            chapter.folder
+          ]
+            .join(" ")
+            .toLowerCase();
+
+          return haystack.includes(normalized);
+        });
+
+        render(filtered);
+      }
+
+      searchInput.addEventListener("input", (event) => {
+        filterChapters(event.target.value);
+      });
+
+      render(chapters);
+    </script>
+  </body>
+</html>
